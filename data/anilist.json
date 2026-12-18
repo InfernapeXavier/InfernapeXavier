@@ -34,12 +34,6 @@
       "status": "RELEASING"
     },
     {
-      "title": "The Apothecary Diaries Season 3",
-      "progress": 7,
-      "totalEpisodes": 12,
-      "status": "RELEASING"
-    },
-    {
       "title": "Hell\u2019s Paradise Season 2",
       "progress": 6,
       "totalEpisodes": 12,
@@ -55,6 +49,12 @@
       "title": "Assassination Classroom the Movie: Our Time",
       "progress": 0,
       "totalEpisodes": 1,
+      "status": "FINISHED"
+    },
+    {
+      "title": "Journal with Witch",
+      "progress": 12,
+      "totalEpisodes": 13,
       "status": "FINISHED"
     }
   ],
@@ -90,5 +90,5 @@
       "status": "FINISHED"
     }
   ],
-  "lastUpdated": "2026-12-18T11:41:30.746369Z"
+  "lastUpdated": "2026-12-18T16:59:14.036663Z"
 }
