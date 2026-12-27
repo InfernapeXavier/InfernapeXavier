@@ -9,8 +9,11 @@ This is the GitHub profile repository for InfernapeXavier/InfernapeXavier.
 ## Architecture
 
 - `.github/workflows/update-profile.yml` runs every six hours, on pushes to
-  main/master, or by manual dispatch. It uses uv and Python 3.13 to lint, test,
-  fetch AniList data, generate the README, and commit updates.
+  main/master except generated-only changes, or by manual dispatch. Pull requests
+  run read-only validation. Only default-branch runs publish a generated profile
+  PR and enable normal squash auto-merge; branch protection stays in force.
+- `pyproject.toml` and `uv.lock` live at the root so Dependabot can update them
+  outside `.github/`. Keep scripts in `.github/scripts`; uv finds the root project.
 - `.github/scripts/fetch_anilist.py` queries AniList's public GraphQL API and
   saves `data/anilist.json`. It excludes unreleased anime, prioritizes releasing
   anime, and excludes manga tagged Ecchi. The cache keeps up to five titles per list.
@@ -18,25 +21,26 @@ This is the GitHub profile repository for InfernapeXavier/InfernapeXavier.
   up to three titles per list, with fallbacks when cached data is unavailable.
 - `.github/scripts/test_generate_readme.py` covers README generation.
 
-Spotify and Carbonara integrations have been retired. The only required GitHub
-secret is `ANILIST_USERNAME`. See `.github/SETUP.md` for setup and behavior.
+Spotify and Carbonara integrations have been retired. Publishing requires
+`ANILIST_USERNAME` and `PROFILE_UPDATE_TOKEN`; see `.github/SETUP.md` for token
+permissions, auto-merge prerequisites, and Dependabot behavior.
 
 ## Development
 
 Run from `.github/scripts`:
 
 ```bash
-uv sync
-uv run ruff check .
-uv run ruff format .
-uv run python -m unittest discover -v
-uv run python generate_readme.py
+uv sync --locked --python 3.13
+uv run --locked ruff check .
+uv run --locked ruff format .
+uv run --locked python -m unittest discover -v
+uv run --locked python generate_readme.py
 ```
 
 To fetch current data, set `ANILIST_USERNAME` and run
-`uv run python fetch_anilist.py`. Fetch failures are logged and preserve the cache;
+`uv run --locked python fetch_anilist.py`. Fetch failures are logged and preserve the cache;
 they do not currently fail the workflow.
 
 Edit the generator rather than only the README so automated runs preserve the
-layout. The workflow stages only `README.md` and `data/anilist.json` and uses
-`[Skip GitHub Action]` in update commit messages.
+layout. Generated updates use only `README.md` and `data/anilist.json` on
+`automation/profile-update`. The workflow never auto-merges Dependabot or code PRs.

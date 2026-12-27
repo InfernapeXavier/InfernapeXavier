@@ -6,6 +6,14 @@ on:
   workflow_dispatch:
   push:
     branches: [main, master]
+    paths-ignore:
+      - README.md
+      - data/anilist.json
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
 
 jobs:
   update-profile:
@@ -14,44 +22,114 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@v4
         with:
           enable-cache: true
-          cache-dependency-glob: ".github/scripts/pyproject.toml"
+          cache-dependency-glob: "uv.lock"
 
       - name: Setup Python
         run: uv python install 3.13
         working-directory: ./.github/scripts
 
       - name: Install dependencies
-        run: uv sync
+        run: uv sync --locked --python 3.13
         working-directory: ./.github/scripts
 
       - name: Lint with ruff
-        run: uv run ruff check .
+        run: uv run --locked ruff check .
         working-directory: ./.github/scripts
 
       - name: Test README generation
-        run: uv run python -m unittest discover -v
+        run: uv run --locked python -m unittest discover -v
+        working-directory: ./.github/scripts
+
+  publish-profile:
+    needs: update-profile
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    concurrency:
+      group: profile-update
+      cancel-in-progress: false
+    steps:
+      - name: Check PR automation token
+        env:
+          PROFILE_UPDATE_TOKEN: ${{ secrets.PROFILE_UPDATE_TOKEN }}
+        run: |
+          if [[ -z "$PROFILE_UPDATE_TOKEN" ]]; then
+            echo "::error::Set PROFILE_UPDATE_TOKEN with Contents and Pull requests read/write permissions. See .github/SETUP.md."
+            exit 1
+          fi
+
+      - name: Checkout default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Setup Python
+        run: uv python install 3.13
+        working-directory: ./.github/scripts
+
+      - name: Install dependencies
+        run: uv sync --locked --python 3.13
         working-directory: ./.github/scripts
 
       - name: Fetch AniList data
         env:
           ANILIST_USERNAME: ${{ secrets.ANILIST_USERNAME }}
-        run: uv run python fetch_anilist.py
+        run: uv run --locked python fetch_anilist.py
         working-directory: ./.github/scripts
 
       - name: Generate README
-        run: uv run python generate_readme.py
+        run: uv run --locked python generate_readme.py
         working-directory: ./.github/scripts
 
-      - name: Commit and push changes
+      - name: Open or update profile PR
+        id: profile-pr
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        with:
+          token: ${{ secrets.PROFILE_UPDATE_TOKEN }}
+          base: ${{ github.event.repository.default_branch }}
+          branch: automation/profile-update
+          add-paths: |
+            README.md
+            data/anilist.json
+          commit-message: "chore(profile): update AniList data"
+          title: "chore(profile): update AniList data"
+          body: |
+            Automated profile refresh from AniList.
+
+            Only README.md and data/anilist.json are included. Auto-merge waits
+            for the repository's required checks and reviews; branch protection
+            is not bypassed.
+
+      - name: Enable auto-merge for generated profile PR
+        if: >-
+          steps.profile-pr.outputs.pull-request-number &&
+          steps.profile-pr.outputs.pull-request-operation != 'closed'
+        env:
+          GH_TOKEN: ${{ secrets.PROFILE_UPDATE_TOKEN }}
+          PR_NUMBER: ${{ steps.profile-pr.outputs.pull-request-number }}
+          PR_HEAD_SHA: ${{ steps.profile-pr.outputs.pull-request-head-sha }}
         run: |
-          git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Action"
-          git add README.md data/anilist.json
-          git diff --staged --quiet || git commit -m "chore: update profile data - [Skip GitHub Action]"
-          git push
+          : "${PR_HEAD_SHA:?Missing generated PR head commit}"
+          changed_files="$(gh pr diff "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --name-only)"
+          while IFS= read -r path; do
+            case "$path" in
+              README.md|data/anilist.json) ;;
+              *) echo "::error::Refusing auto-merge of unexpected path: $path"; exit 1 ;;
+            esac
+          done <<< "$changed_files"
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --auto --squash --match-head-commit "$PR_HEAD_SHA"
