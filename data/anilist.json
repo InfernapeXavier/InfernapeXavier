@@ -4,7 +4,7 @@
     "stats": {
       "anime": {
         "count": 247,
-        "minutesWatched": 72946,
+        "minutesWatched": 73114,
         "topGenres": [
           "Comedy",
           "Slice of Life",
@@ -28,12 +28,6 @@
   },
   "currentlyWatching": [
     {
-      "title": "Blue Box Season 2",
-      "progress": 0,
-      "totalEpisodes": 12,
-      "status": "RELEASING"
-    },
-    {
       "title": "Hell\u2019s Paradise Season 2",
       "progress": 6,
       "totalEpisodes": 12,
@@ -49,6 +43,12 @@
       "title": "Assassination Classroom the Movie: Our Time",
       "progress": 0,
       "totalEpisodes": 1,
+      "status": "FINISHED"
+    },
+    {
+      "title": "Blue Box Season 2",
+      "progress": 2,
+      "totalEpisodes": 12,
       "status": "FINISHED"
     },
     {
@@ -90,5 +90,5 @@
       "status": "FINISHED"
     }
   ],
-  "lastUpdated": "2026-12-25T12:44:32.072469Z"
+  "lastUpdated": "2026-12-31T09:34:56.262138Z"
 }
