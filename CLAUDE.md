@@ -21,9 +21,11 @@ This is the GitHub profile repository for InfernapeXavier/InfernapeXavier.
   up to three titles per list, with fallbacks when cached data is unavailable.
 - `.github/scripts/test_generate_readme.py` covers README generation.
 
-Spotify and Carbonara integrations have been retired. Publishing requires
-`ANILIST_USERNAME` and `PROFILE_UPDATE_TOKEN`; see `.github/SETUP.md` for token
-permissions, auto-merge prerequisites, and Dependabot behavior.
+Spotify and Carbonara integrations have been retired. Publishing uses
+`ANILIST_USERNAME` and the built-in `GITHUB_TOKEN`, with no personal token.
+`.github/CODEOWNERS` exempts only root `README.md` and `data/anilist.json`.
+Merge it before enabling required code-owner reviews with zero blanket approvals;
+see `.github/SETUP.md` for activation order and Dependabot behavior.
 
 ## Development
 

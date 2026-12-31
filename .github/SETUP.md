@@ -14,12 +14,14 @@ Dependabot PRs. Dependencies install from the committed root `uv.lock` with
 `uv sync --locked` and Python 3.13.
 
 After validation, `publish-profile` runs only on the default branch. It fetches
-AniList data, generates `README.md`, and opens or updates one PR from
-`automation/profile-update`. Only `README.md` and `data/anilist.json` are
-committed. The workflow requests squash auto-merge for that PR, pinned to the
-generated head commit. It refuses auto-merge if any other file is included.
-Required checks and reviews still apply; there is no admin bypass or direct
-push to the default branch. Generated-only merges do not trigger another refresh.
+AniList data, generates `README.md`, reruns validation, and opens or updates one
+PR from `automation/profile-update` using the built-in `GITHUB_TOKEN`. Only
+`README.md` and `data/anilist.json` are committed. The workflow requests squash
+auto-merge for that PR, pinned to the generated head commit. It refuses auto-merge
+unless the PR belongs to `github-actions[bot]`, comes from the expected branch in
+this repository, targets the default branch, and changes only those two files.
+Required checks and reviews still apply; there is no admin bypass or direct push
+to the default branch. Generated-only merges do not trigger another refresh.
 
 - `.github/scripts/fetch_anilist.py` queries AniList's public GraphQL API and
   writes `data/anilist.json`.
@@ -32,20 +34,37 @@ push to the default branch. Generated-only merges do not trigger another refresh
 ## Configuration
 
 - Set `ANILIST_USERNAME` to your AniList username. AniList needs no API key.
-- Set `PROFILE_UPDATE_TOKEN` to a fine-grained personal access token limited to
-  this repository, with **Contents: read/write** and **Pull requests: read/write**.
-  Store the value in GitHub Actions secrets, not in a file or commit. The token's
-  owner needs permission to create PRs and enable auto-merge. No branch-protection
-  bypass permission is needed.
-- Enable **Allow auto-merge** in repository settings and keep branch protection
-  enabled. Configure `update-profile` as a required check if validation must block
-  merging. Any required approval must still come from an eligible reviewer.
+- Enable **Allow GitHub Actions to create and approve pull requests** under
+  **Settings → Actions → General → Workflow permissions**. The workflow does not
+  submit approvals. Keep the default token permission read-only; only the
+  default-branch publisher requests Contents and Pull requests write permissions.
+- Enable **Allow auto-merge** in repository settings.
 
-The publisher deliberately requires `PROFILE_UPDATE_TOKEN` rather than falling
-back to `GITHUB_TOKEN`: workflow-created PRs using `GITHUB_TOKEN` do not run PR
-checks unattended. GitHub can suppress those runs or require manual approval.
-The separate token lets required PR checks start normally. PR validation never
-receives this secret or AniList credentials, and its `GITHUB_TOKEN` is read-only.
+No personal token or GitHub App key is needed. PR validation has a read-only
+token and receives no AniList secret. The publishing token expires with its job.
+
+### Review policy for generated-file exceptions
+
+`.github/CODEOWNERS` assigns every path to `@InfernapeXavier`, except the exact
+root files `README.md` and `data/anilist.json`. Code, workflows, dependencies,
+and CODEOWNERS itself remain owned. A mixed PR touching any owned file requires
+code-owner approval. The two exceptions apply to all PR authors, but this
+workflow only automatically merges its own generated PRs, never Dependabot or
+other contributors' PRs. Owners still cannot approve their own PRs.
+
+**Merge CODEOWNERS into the default branch before changing review protection.**
+GitHub evaluates ownership using the base branch. Keep required PRs enabled,
+enable **Require review from Code Owners**, and set the blanket required approval
+count to **0**. Keep stale-approval dismissal, conversation resolution, and the
+other existing protections unchanged. Do not add a bypass actor or disable
+branch protection. Before enabling unattended publishing, verify that a
+generated-file-only PR needs no review and a mixed/code PR still requires it.
+
+The repository currently has no required status checks. Validation runs before
+the publisher creates or updates a PR. GitHub requires manual approval for PR
+workflows triggered by `GITHUB_TOKEN`; those extra PR runs are not a merge gate
+under this policy. Adding required PR checks later can therefore pause automatic
+updates. Do not mark unexecuted checks successful or bypass them to keep merging.
 
 Existing Spotify secrets are unused and can be removed from repository settings.
 

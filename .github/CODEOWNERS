@@ -1,0 +1,10 @@
+# Require code-owner review everywhere, including this file.
+* @InfernapeXavier
+
+# Only these two generated files are exempt.
+/README.md
+/data/anilist.json
+
+# Replacing either file with a directory must still require review.
+/README.md/** @InfernapeXavier
+/data/anilist.json/** @InfernapeXavier
